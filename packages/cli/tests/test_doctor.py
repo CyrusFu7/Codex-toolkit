@@ -48,9 +48,37 @@ def test_check_env_missing():
 def test_format_report_counts_passes():
     checks = [doctor.Check("a", True, "ok"), doctor.Check("b", False, "nope")]
     report = doctor.format_report(checks)
-    assert "1/2 checks passed" in report
+    assert "1 passed, 0 info, 0 warning(s), 1 error(s)" in report
     assert "[PASS] a" in report
     assert "[ERROR] b" in report
+
+
+def test_format_report_all_pass():
+    checks = [
+        doctor.Check("a", True, "ok"),
+        doctor.Check("b", True, "ok"),
+    ]
+    report = doctor.format_report(checks)
+    assert "2 passed, 0 info, 0 warning(s), 0 error(s)" in report
+    assert "All good!" in report
+
+
+def test_format_report_counts_info_and_warnings_separately():
+    checks = [
+        doctor.Check("a", True, "ok"),
+        doctor.Check("b", True, "optional", doctor.CheckLevel.INFO),
+        doctor.Check("c", True, "hmm", doctor.CheckLevel.WARNING),
+    ]
+    report = doctor.format_report(checks)
+    # INFO / WARNING 不计入 passed，避免 3/3 全部通过的误导。
+    assert "1 passed, 1 info, 1 warning(s), 0 error(s)" in report
+    assert "3/3 checks passed" not in report
+
+
+def test_format_report_empty_checks():
+    report = doctor.format_report([])
+    assert "0 passed, 0 info, 0 warning(s), 0 error(s)" in report
+    assert "No checks ran." in report
 
 
 # ---- CT-01: Codex 登录状态检测 ----
@@ -178,4 +206,71 @@ def test_run_all_checks_fails_when_core_tool_missing(monkeypatch):
     monkeypatch.setattr(doctor, "check_codex_dir",
                         lambda **kw: doctor.Check("codex config dir", True, "exists"))
     checks = doctor.run_all_checks()
+    assert not all(c.ok for c in checks)
+
+
+# ---- CT-01-R2：命令调用细节 ----
+
+def test_check_codex_login_calls_exact_command_with_timeout():
+    calls = []
+
+    def spy_run(*args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(returncode=0)
+
+    doctor.check_codex_login(which=lambda name: "/usr/local/bin/codex", run=spy_run)
+    assert len(calls) == 1
+    args, kwargs = calls[0]
+    assert args[0] == ["codex", "login", "status"]
+    assert kwargs["timeout"] == 10
+    assert kwargs["capture_output"] is True
+    assert kwargs["text"] is True
+
+
+def test_check_codex_login_nonzero_is_never_pass():
+    result = doctor.check_codex_login(
+        which=lambda name: "/usr/local/bin/codex", run=_fake_run(1)
+    )
+    assert result.level != doctor.CheckLevel.PASS
+    assert result.level == doctor.CheckLevel.WARNING
+
+
+def test_check_codex_login_does_not_leak_command_output():
+    """即使命令输出里带敏感内容，也绝不能出现在报告里。"""
+
+    def leaky_run(*args, **kwargs):
+        return SimpleNamespace(returncode=1, stdout="sk-secret-key-123")
+
+    result = doctor.check_codex_login(
+        which=lambda name: "/usr/local/bin/codex", run=leaky_run
+    )
+    assert "sk-secret-key-123" not in result.detail
+    assert "sk-secret-key-123" not in result.line()
+
+
+def test_run_all_checks_codex_cli_missing_is_core_error(monkeypatch):
+    """run_all_checks 里 Codex CLI 缺失时，核心检查必须报 ERROR。"""
+    monkeypatch.setattr(doctor, "check_python",
+                        lambda: doctor.Check("python", True, "Python 3.12"))
+
+    def fake_command(name, which=None):
+        if name == "codex":
+            return doctor.Check("codex", False, "`codex` not found in PATH")
+        return doctor.Check(name, True, "found")
+
+    monkeypatch.setattr(doctor, "check_command", fake_command)
+    monkeypatch.setattr(doctor, "check_codex_login",
+                        lambda **kw: doctor.Check("Codex login", True,
+                                                  "Codex CLI is not installed",
+                                                  doctor.CheckLevel.WARNING))
+    monkeypatch.setattr(doctor, "check_api_key",
+                        lambda environ=None: doctor.Check("OPENAI_API_KEY", True, "set"))
+    monkeypatch.setattr(doctor, "check_node",
+                        lambda which=None: doctor.Check("node", True, "found"))
+    monkeypatch.setattr(doctor, "check_codex_dir",
+                        lambda **kw: doctor.Check("codex config dir", True, "exists"))
+    checks = doctor.run_all_checks()
+    codex_check = next(c for c in checks if c.name == "codex")
+    assert codex_check.level == doctor.CheckLevel.ERROR
+    assert not codex_check.ok
     assert not all(c.ok for c in checks)
