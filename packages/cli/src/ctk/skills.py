@@ -173,15 +173,43 @@ def validate_skill(skill_path: str) -> SkillResult:
     return SkillResult(name, skill_path, ok, issues)
 
 
+def _iter_skill_dirs(skills_dir: str):
+    """遍历 skills/ 下的每个子目录（跳过隐藏目录）。
+
+    注意：这里不要求子目录里有 SKILL.md —— 没有 SKILL.md 的目录
+    也要被校验并报错，否则缺文件的 skill 会被静默跳过（CT-03）。
+    """
+    if not os.path.isdir(skills_dir):
+        return
+    for entry in sorted(os.scandir(skills_dir), key=lambda e: e.name):
+        if entry.is_dir() and not entry.name.startswith("."):
+            yield entry.path
+
+
 def validate_all(skills_dir: str) -> list[SkillResult]:
     """校验 skills/ 下的全部 skill。"""
-    return [validate_skill(os.path.join(skills_dir, n))
-            for n in list_skills(skills_dir)]
+    return [validate_skill(path) for path in _iter_skill_dirs(skills_dir)]
+
+
+def get_validation_exit_code(results: list[SkillResult],
+                             strict: bool = False) -> int:
+    """按校验结果算退出码。
+
+    空目录：默认返回 0（没东西可校验），strict 模式返回 1。
+    其余情况：全部通过返回 0，否则返回 1。
+    """
+    if not results:
+        return 1 if strict else 0
+    return 0 if all(r.ok for r in results) else 1
 
 
 def format_validation(results: list[SkillResult]) -> str:
     """把校验结果拼成报告文本。"""
     lines = ["Codex Toolkit — skill validation report", ""]
+    if not results:
+        # 空目录不能报成 "0/0 skills passed"，那会被误读为全部通过。
+        lines.append("No skills found.")
+        return "\n".join(lines)
     for r in results:
         status = "PASS" if r.ok else "FAIL"
         lines.append(f"[{status}] {r.name} ({r.path})")
