@@ -7,7 +7,14 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
+
+import yaml
+
+
+class SkillValidationError(Exception):
+    """SKILL.md 的 frontmatter 或内容不符合规范。"""
 
 
 @dataclass
@@ -52,25 +59,65 @@ def list_skills(skills_dir: str) -> list[str]:
     return names
 
 
-def _parse_frontmatter(text: str) -> tuple[dict, str]:
-    """解析 SKILL.md 开头的 --- frontmatter，返回 (字段, 正文)。
+_REQUIRED_FIELDS = ("name", "description")
+# 正文里形如 [文字](相对路径) 的引用：跳过网址、锚点和绝对路径，
+# 其余相对路径必须真实存在于 skill 目录里。
+_REF_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
-    只解析最简单的 `key: value` 行，不引入 yaml 依赖。
-    没有 frontmatter 时返回空字典和全文。
+
+def parse_frontmatter(text: str) -> tuple[dict, str]:
+    """用 YAML 解析 SKILL.md 开头的 --- frontmatter，返回 (字段, 正文)。
+
+    格式不对时抛 SkillValidationError，绝不静默接受：
+    缺少开始分隔符、缺少结束分隔符、YAML 语法错误、
+    frontmatter 不是映射、缺少 name / description、
+    字段不是非空字符串，都会报错。
+    只用 yaml.safe_load，绝不用 yaml.load。
     """
-    if not text.startswith("---\n"):
-        return {}, text
-    end = text.find("\n---", 4)
-    if end == -1:
-        return {}, text
-    raw = text[4:end]
-    body = text[end + 4 :].lstrip("\n")
-    fields: dict = {}
-    for line in raw.splitlines():
-        if ":" in line:
-            key, value = line.split(":", 1)
-            fields[key.strip()] = value.strip().strip('"').strip("'")
-    return fields, body
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        raise SkillValidationError("Missing YAML frontmatter (--- block)")
+
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            end = i
+            break
+    if end is None:
+        raise SkillValidationError("Missing frontmatter closing delimiter")
+
+    raw_yaml = "\n".join(lines[1:end])
+    try:
+        metadata = yaml.safe_load(raw_yaml)
+    except yaml.YAMLError as exc:
+        raise SkillValidationError(f"Invalid YAML: {exc}") from exc
+
+    if not isinstance(metadata, dict):
+        raise SkillValidationError("Frontmatter must be a YAML mapping")
+
+    for field in _REQUIRED_FIELDS:
+        value = metadata.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise SkillValidationError(f"Missing or invalid field: {field}")
+
+    body = "\n".join(lines[end + 1 :]).lstrip("\n")
+    return metadata, body
+
+
+def _find_missing_references(skill_dir: str, body: str) -> list[str]:
+    """找出正文里引用了但实际不存在的相对路径。"""
+    missing = []
+    for target in _REF_LINK_RE.findall(body):
+        if not target or target.startswith(
+            ("http://", "https://", "mailto:", "#", "/")
+        ):
+            continue
+        target = target.split("#", 1)[0]
+        if not target:
+            continue
+        if not os.path.exists(os.path.join(skill_dir, target)):
+            missing.append(target)
+    return missing
 
 
 def validate_skill(skill_path: str) -> SkillResult:
@@ -83,26 +130,32 @@ def validate_skill(skill_path: str) -> SkillResult:
         return SkillResult(name, skill_path, False,
                            [SkillIssue("error", "missing SKILL.md")])
 
-    with open(skill_file, encoding="utf-8") as f:
-        text = f.read()
-    fields, body = _parse_frontmatter(text)
+    try:
+        with open(skill_file, encoding="utf-8") as f:
+            text = f.read()
+    except UnicodeDecodeError:
+        return SkillResult(name, skill_path, False,
+                           [SkillIssue("error", "Invalid UTF-8 encoding")])
 
-    if not fields:
-        issues.append(SkillIssue("error", "missing YAML frontmatter (--- block)"))
-    else:
-        if not fields.get("name"):
-            issues.append(SkillIssue("error", "frontmatter is missing `name`"))
-        elif fields["name"] != name:
-            issues.append(
-                SkillIssue("error",
-                           f"frontmatter name `{fields['name']}` != directory `{name}`")
-            )
-        desc = fields.get("description", "")
-        if not desc:
-            issues.append(SkillIssue("error", "frontmatter is missing `description`"))
-        elif len(desc) > 200:
-            issues.append(SkillIssue("warning",
-                                     "description is over 200 chars (keep it short)"))
+    if not text.strip():
+        return SkillResult(name, skill_path, False,
+                           [SkillIssue("error", "SKILL.md is empty")])
+
+    try:
+        fields, body = parse_frontmatter(text)
+    except SkillValidationError as exc:
+        return SkillResult(name, skill_path, False,
+                           [SkillIssue("error", str(exc))])
+
+    if fields["name"] != name:
+        issues.append(
+            SkillIssue("error",
+                       f"frontmatter name `{fields['name']}` != directory `{name}`")
+        )
+    desc = fields["description"]
+    if len(desc) > 200:
+        issues.append(SkillIssue("warning",
+                                 "description is over 200 chars (keep it short)"))
 
     # 正文至少要有一节工作流程，否则这个 skill 没法照着做。
     if "## " not in body and "#" not in body:
@@ -110,6 +163,11 @@ def validate_skill(skill_path: str) -> SkillResult:
     if "Workflow" not in body and "工作流" not in body and "workflow" not in body:
         issues.append(SkillIssue("warning",
                                  "no workflow section found (add a Workflow)"))
+
+    for target in _find_missing_references(skill_path, body):
+        issues.append(
+            SkillIssue("error", f"referenced file not found: {target}")
+        )
 
     ok = not any(i.level == "error" for i in issues)
     return SkillResult(name, skill_path, ok, issues)

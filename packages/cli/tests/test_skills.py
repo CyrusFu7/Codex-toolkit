@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from ctk import skills
 
 GOOD_SKILL = """---
@@ -70,4 +72,101 @@ def test_format_validation_counts(tmp_path):
     d = _write_skill(tmp_path, "code-review", GOOD_SKILL)
     report = skills.format_validation(skills.validate_all(str(tmp_path)))
     assert "1/1 skills passed" in report
-    assert str(d) not in report or True  # 路径可以出现，不强制
+    assert str(d) in report
+
+
+# ---- CT-02：YAML Frontmatter 解析 ----
+
+def test_parse_frontmatter_valid():
+    fields, body = skills.parse_frontmatter(GOOD_SKILL)
+    assert fields["name"] == "code-review"
+    assert "Review code" in fields["description"]
+    assert "# Code Review" in body
+
+
+def test_parse_frontmatter_missing_start():
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter("# No frontmatter\n\n## Workflow\n")
+
+
+def test_parse_frontmatter_missing_end():
+    text = "---\nname: code-review\ndescription: x\n\n# No closing delimiter\n"
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter(text)
+
+
+def test_parse_frontmatter_invalid_yaml():
+    text = "---\nname: code-review\ndescription: [unclosed\n---\n\n# Body\n"
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter(text)
+
+
+def test_parse_frontmatter_not_a_mapping():
+    text = "---\n- a\n- b\n---\n\n# Body\n"
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter(text)
+
+
+def test_parse_frontmatter_missing_name():
+    text = "---\ndescription: No name here.\n---\n\n# Body\n"
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter(text)
+
+
+def test_parse_frontmatter_wrong_field_type():
+    text = "---\nname: 123\ndescription: Numeric name.\n---\n\n# Body\n"
+    with pytest.raises(skills.SkillValidationError):
+        skills.parse_frontmatter(text)
+
+
+def test_parse_frontmatter_quoted_colon_value():
+    # 带冒号的 description 必须能解析：手写 split(":") 会把它切坏。
+    text = (
+        '---\nname: code-review\n'
+        'description: "Review: correctness, style, security."\n---\n\n# Body\n'
+    )
+    fields, _ = skills.parse_frontmatter(text)
+    assert fields["description"] == "Review: correctness, style, security."
+
+
+def test_validate_invalid_yaml_fails(tmp_path):
+    content = "---\nname: broken\ndescription: [unclosed\n---\n\n# Body\n\n## Workflow\n\nDo it.\n"
+    d = _write_skill(tmp_path, "broken", content)
+    result = skills.validate_skill(str(d))
+    assert not result.ok
+    assert any("YAML" in i.message for i in result.issues)
+
+
+def test_validate_empty_skill_file_fails(tmp_path):
+    d = _write_skill(tmp_path, "empty", "")
+    result = skills.validate_skill(str(d))
+    assert not result.ok
+    assert any("empty" in i.message.lower() for i in result.issues)
+
+
+def test_validate_invalid_utf8_fails(tmp_path):
+    d = tmp_path / "bad-encoding"
+    d.mkdir()
+    (d / "SKILL.md").write_bytes(b"---\nname: bad\n\xff\xfe not utf-8\n")
+    result = skills.validate_skill(str(d))
+    assert not result.ok
+    assert any("UTF-8" in i.message for i in result.issues)
+
+
+def test_validate_missing_reference_fails(tmp_path):
+    content = GOOD_SKILL + "\nSee [the helper](scripts/helper.py) for details.\n"
+    d = _write_skill(tmp_path, "code-review", content)
+    result = skills.validate_skill(str(d))
+    assert not result.ok
+    assert any("helper.py" in i.message for i in result.issues)
+
+
+def test_validate_existing_reference_passes(tmp_path):
+    d = _write_skill(tmp_path, "code-review", GOOD_SKILL)
+    scripts_dir = d / "scripts"
+    scripts_dir.mkdir()
+    (scripts_dir / "helper.py").write_text("# helper\n", encoding="utf-8")
+    content = GOOD_SKILL + "\nSee [the helper](scripts/helper.py) for details.\n"
+    (d / "SKILL.md").write_text(content, encoding="utf-8")
+    result = skills.validate_skill(str(d))
+    assert result.ok
