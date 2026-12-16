@@ -1,5 +1,7 @@
 # Codex Toolkit
 
+[![CI](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml)
+
 An open-source efficiency toolkit for [Codex](https://developers.openai.com/codex/) developers.
 
 **Core idea:** make Codex more reliable, more efficient, and easier to use —
