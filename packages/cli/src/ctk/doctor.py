@@ -199,14 +199,26 @@ def run_all_checks() -> list[Check]:
 
 
 def format_report(checks: list[Check]) -> str:
-    """把检查结果拼成一份人类可读的报告。"""
+    """把检查结果拼成一份人类可读的报告。
+
+    汇总按级别分别统计：只有真正 PASS 的才计入 passed，
+    INFO / WARNING / ERROR 各自计数，避免 "7/7 checks passed"
+    掩盖警告和提示（CT-01-R1）。
+    """
     lines = ["Codex Toolkit doctor — environment report", ""]
     lines += [c.line() for c in checks]
-    passed = sum(1 for c in checks if c.ok)
+    passed = sum(1 for c in checks if c.level == CheckLevel.PASS)
+    infos = sum(1 for c in checks if c.level == CheckLevel.INFO)
     warnings = sum(1 for c in checks if c.level == CheckLevel.WARNING)
+    errors = sum(1 for c in checks if c.level == CheckLevel.ERROR)
     lines.append("")
-    lines.append(f"{passed}/{len(checks)} checks passed")
-    if any(c.level == CheckLevel.ERROR for c in checks):
+    lines.append(
+        f"{passed} passed, {infos} info, "
+        f"{warnings} warning(s), {errors} error(s)"
+    )
+    if not checks:
+        lines.append("No checks ran.")
+    elif errors:
         lines.append("Some checks failed — see ERROR lines above.")
     elif warnings:
         lines.append(
