@@ -170,3 +170,51 @@ def test_validate_existing_reference_passes(tmp_path):
     (d / "SKILL.md").write_text(content, encoding="utf-8")
     result = skills.validate_skill(str(d))
     assert result.ok
+
+
+# ---- CT-03：空 Skills 目录误报修复 ----
+
+def test_validate_all_empty_dir(tmp_path):
+    assert skills.validate_all(str(tmp_path)) == []
+
+
+def test_validate_all_only_hidden_files(tmp_path):
+    (tmp_path / ".gitkeep").write_text("", encoding="utf-8")
+    (tmp_path / ".hidden").mkdir()
+    assert skills.validate_all(str(tmp_path)) == []
+
+
+def test_validate_all_dir_without_valid_skills(tmp_path):
+    d = tmp_path / "not-a-skill"
+    d.mkdir()
+    (d / "README.md").write_text("# hi\n", encoding="utf-8")
+    results = skills.validate_all(str(tmp_path))
+    assert len(results) == 1
+    assert not results[0].ok
+
+
+def test_validate_all_mixed_valid_and_invalid(tmp_path):
+    _write_skill(tmp_path, "code-review", GOOD_SKILL)
+    d = tmp_path / "broken"
+    d.mkdir()
+    (d / "SKILL.md").write_text("# No frontmatter\n", encoding="utf-8")
+    results = skills.validate_all(str(tmp_path))
+    assert len(results) == 2
+    assert sum(1 for r in results if r.ok) == 1
+
+
+def test_format_validation_empty_dir():
+    report = skills.format_validation([])
+    assert "No skills found." in report
+    assert "0/0 skills passed" not in report
+
+
+def test_get_validation_exit_code():
+    ok = skills.SkillResult("a", "/x/a", True, [])
+    bad = skills.SkillResult("b", "/x/b", False,
+                             [skills.SkillIssue("error", "boom")])
+    assert skills.get_validation_exit_code([]) == 0
+    assert skills.get_validation_exit_code([], strict=True) == 1
+    assert skills.get_validation_exit_code([ok]) == 0
+    assert skills.get_validation_exit_code([ok, bad]) == 1
+    assert skills.get_validation_exit_code([ok, bad], strict=True) == 1

@@ -30,6 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
     validate_p = skills_sub.add_parser("validate", help="Validate all skills")
     validate_p.add_argument("--skills-dir", default=None,
                             help="Path to the skills/ directory")
+    validate_p.add_argument("--strict", action="store_true",
+                            help="Fail when the skills directory is empty")
     return parser
 
 
@@ -63,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.skills_command == "validate":
             results = skills.validate_all(skills_dir)
             print(skills.format_validation(results))
-            return 0 if all(r.ok for r in results) else 1
+            return skills.get_validation_exit_code(
+                results, strict=getattr(args, "strict", False))
 
     return 0
 
