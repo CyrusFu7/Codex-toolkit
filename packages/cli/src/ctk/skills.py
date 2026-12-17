@@ -50,13 +50,10 @@ def find_skills_dir(start: str | None = None) -> str | None:
 
 def list_skills(skills_dir: str) -> list[str]:
     """列出 skills/ 下所有含 SKILL.md 的子目录名（排序后返回）。"""
-    if not os.path.isdir(skills_dir):
-        return []
-    names = []
-    for entry in sorted(os.listdir(skills_dir)):
-        if os.path.isfile(os.path.join(skills_dir, entry, "SKILL.md")):
-            names.append(entry)
-    return names
+    return [
+        os.path.basename(path) for path in _iter_skill_dirs(skills_dir)
+        if os.path.isfile(os.path.join(path, "SKILL.md"))
+    ]
 
 
 _REQUIRED_FIELDS = ("name", "description")
@@ -136,6 +133,9 @@ def validate_skill(skill_path: str) -> SkillResult:
     except UnicodeDecodeError:
         return SkillResult(name, skill_path, False,
                            [SkillIssue("error", "Invalid UTF-8 encoding")])
+    except OSError as exc:
+        message = f"Cannot read SKILL.md: {type(exc).__name__}"
+        return SkillResult(name, skill_path, False, [SkillIssue("error", message)])
 
     if not text.strip():
         return SkillResult(name, skill_path, False,
@@ -179,9 +179,9 @@ def _iter_skill_dirs(skills_dir: str):
     注意：这里不要求子目录里有 SKILL.md —— 没有 SKILL.md 的目录
     也要被校验并报错，否则缺文件的 skill 会被静默跳过（CT-03）。
     """
-    if not os.path.isdir(skills_dir):
-        return
-    for entry in sorted(os.scandir(skills_dir), key=lambda e: e.name):
+    with os.scandir(skills_dir) as entries:
+        ordered = sorted(entries, key=lambda e: e.name)
+    for entry in ordered:
         if entry.is_dir() and not entry.name.startswith("."):
             yield entry.path
 
