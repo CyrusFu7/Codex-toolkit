@@ -1,12 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "codex-toolkit-cli"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Doctor CLI for the Codex Toolkit: check your dev environment and validate Codex Skills."
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 # 只有一个第三方依赖：PyYAML（解析 Skill 的 YAML frontmatter）。
 dependencies = ["PyYAML>=6.0"]
@@ -19,3 +20,6 @@ dev = ["pytest>=7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ctk.__version__"}

@@ -10,11 +10,11 @@ every time.
 
 > 🇨🇳 中文版：[README.zh-CN.md](README.zh-CN.md)
 
-## What is in v0.1.0
+## What is in v0.1.1
 
 | Part | What it does |
 | --- | --- |
-| **Toolkit CLI (`ctk`)** | `ctk doctor` checks your environment (Python, git, node, Codex CLI, API key); `ctk skills list` / `ctk skills validate` manage Skills. |
+| **Toolkit CLI (`ctk`)** | `ctk doctor` checks your environment (Python, Git, Codex CLI and login status); `ctk skills list` / `ctk skills validate` manage Skills. |
 | **Toolkit Skills** | Three reusable Codex Skills: `code-review`, `bug-investigator`, `test-generator`. |
 | **Skill Test Lab (lite)** | One test case per skill in `skill-tests/cases/`, plus a real validation report in `skill-tests/reports/`. |
 
@@ -26,36 +26,30 @@ are **not** in this release yet. See [Roadmap](#roadmap).
 ```bash
 git clone https://github.com/CyrusFu7/codex-toolkit.git
 cd codex-toolkit
-pip install -e packages/cli
-ctk doctor
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e packages/cli
+ctk --version
+ctk skills list --skills-dir skills
+ctk skills validate --skills-dir skills --strict
 ```
 
-Requires Python 3.9+ and `git`. The CLI uses only the Python standard
-library — no third-party dependencies.
+These Bash commands require Python 3.9+ and Git. Installation pulls in PyYAML.
+If you install the release wheel, download the matching source archive for the skills.
 
-## Example: `ctk doctor`
+## Upgrading from v0.1.0
 
-Real output from a Linux machine (2026-12-15, ctk 0.1.0). The two `FAIL`
-lines here are expected on a fresh machine: no `OPENAI_API_KEY` was set
-and Codex had never been run there, so there was no `~/.codex` directory
-yet.
+Explicit skill paths resolve from the working directory. Both `skills list` and
+`skills validate` exit with `1` for a missing path, a regular file or an unreadable
+directory. From `packages/cli`, omit `--skills-dir` to search upward or pass
+`--skills-dir ../../skills`. An empty directory passes validation by default
+and fails with `--strict`. See the [changelog](CHANGELOG.md).
 
-```text
-Codex Toolkit doctor — environment report
+## Environment checks
 
-[PASS] python: Python 3.12.3 (>= 3.9)
-[PASS] git: found at /usr/bin/git
-[PASS] node: found at /usr/bin/node
-[PASS] codex: found at /opt/hatch-image/bin/codex
-[FAIL] OPENAI_API_KEY: OPENAI_API_KEY is not set
-[FAIL] ~/.codex: no config dir at /home/hatch/.codex (run `codex` once)
-
-4/6 checks passed
-Some checks failed — see FAIL lines above.
-```
-
-`ctk` only reports whether `OPENAI_API_KEY` is set. It never prints the
-value.
+`ctk doctor` runs `codex login status` to check authentication. A missing Codex
+CLI is an error. Missing login or Node.js triggers a warning. The API key
+value stays private.
 
 ## Example: `ctk skills validate`
 
@@ -84,19 +78,16 @@ scope limits. See [docs/getting-started.md](docs/getting-started.md).
 ## Tests
 
 ```bash
-cd packages/cli
-python -m pytest -q
+python -m pip install -e 'packages/cli[dev]'
+python -m pytest packages/cli/tests -q
 ```
 
-v0.1.0 ships with 14 tests; all 14 pass on the development machine
-(`14 passed in 0.05s`, pytest 9.2.0, Python 3.12.3).
-
-CI runs the same tests plus `ctk skills validate` on every push and pull
-request (`.github/workflows/ci.yml`).
+Run these commands from the repository root. CI also validates the bundled
+skills in strict mode and tests the wheel in an isolated environment.
 
 ## Roadmap
 
-- **v0.1.0 (this release):** CLI basics (`doctor`, `skills list`,
+- **v0.1.1 (this release):** CLI basics (`doctor`, `skills list`,
   `skills validate`), 3 high-quality Skills, basic tests.
 - **v0.2.0:** Skill Test Lab — format checks, automated test runs,
   quality scores and diagnostic reports.

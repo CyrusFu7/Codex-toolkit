@@ -7,11 +7,11 @@
 
 > 🇬🇧 English version: [README.md](README.md)
 
-## v0.1.0 包含什么
+## v0.1.1 包含什么
 
 | 部分 | 作用 |
 | --- | --- |
-| **Toolkit CLI（`ctk`）** | `ctk doctor` 检查开发环境（Python、git、node、Codex CLI、API Key）；`ctk skills list` / `ctk skills validate` 管理 Skills。 |
+| **Toolkit CLI（`ctk`）** | `ctk doctor` 检查开发环境（Python、Git、Codex 登录状态等）；`ctk skills list` / `ctk skills validate` 管理 Skills。 |
 | **Toolkit Skills** | 三个可复用的 Codex Skill：`code-review`（代码审查）、`bug-investigator`（Bug 排查）、`test-generator`（测试生成）。 |
 | **Skill Test Lab（轻量版）** | 每个 Skill 一个测试用例（`skill-tests/cases/`），以及一份真实跑出来的校验报告（`skill-tests/reports/`）。 |
 
@@ -23,33 +23,28 @@
 ```bash
 git clone https://github.com/CyrusFu7/codex-toolkit.git
 cd codex-toolkit
-pip install -e packages/cli
-ctk doctor
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e packages/cli
+ctk --version
+ctk skills list --skills-dir skills
+ctk skills validate --skills-dir skills --strict
 ```
 
-需要 Python 3.9+ 和 `git`。CLI 只用 Python 标准库，没有任何第三方依赖。
+以上 Bash 命令需要 Python 3.9+ 和 Git。安装时会自动安装 PyYAML。
+使用发行版里的 wheel 时，请另外下载同一版本的源码以获取技能文件。
 
-## 示例：`ctk doctor`
+## 从 v0.1.0 升级
 
-下面是 2026-12-15 在一台 Linux 机器上真实跑出来的输出（ctk 0.1.0）。
-两处 `FAIL` 在新机器上是正常的：当时没有设置 `OPENAI_API_KEY`，而且
-Codex 还没运行过，所以没有 `~/.codex` 目录。
+显式指定的技能路径按当前工作目录解析。路径不存在、指向普通文件或无法读取时，
+`skills list` 和 `skills validate` 都会返回 `1`。在 `packages/cli` 下运行时，
+可省略 `--skills-dir` 自动向上查找，或传入 `--skills-dir ../../skills`。
+真实空目录默认校验通过，加上 `--strict` 则返回 `1`。详见[变更记录](CHANGELOG.md)。
 
-```text
-Codex Toolkit doctor — environment report
+## 环境检查
 
-[PASS] python: Python 3.12.3 (>= 3.9)
-[PASS] git: found at /usr/bin/git
-[PASS] node: found at /usr/bin/node
-[PASS] codex: found at /opt/hatch-image/bin/codex
-[FAIL] OPENAI_API_KEY: OPENAI_API_KEY is not set
-[FAIL] ~/.codex: no config dir at /home/hatch/.codex (run `codex` once)
-
-4/6 checks passed
-Some checks failed — see FAIL lines above.
-```
-
-`ctk` 只会报告 `OPENAI_API_KEY` 是否设置了，绝不会打印密钥本身。
+`ctk doctor` 调用 `codex login status` 检查登录状态。缺少 Codex CLI 会报错。
+未登录或缺少 Node.js 时会发出警告。API 密钥的值不会显示。
 
 ## 示例：`ctk skills validate`
 
@@ -78,19 +73,15 @@ Codex Toolkit — skill validation report
 ## 测试
 
 ```bash
-cd packages/cli
-python -m pytest -q
+python -m pip install -e 'packages/cli[dev]'
+python -m pytest packages/cli/tests -q
 ```
 
-v0.1.0 自带 14 个测试，在开发机上全部通过（`14 passed in 0.05s`，
-pytest 9.2.0，Python 3.12.3）。
-
-CI 会在每次 push 和 pull request 时跑同样的测试，外加 `ctk skills validate`
-（`.github/workflows/ci.yml`）。
+在仓库根目录执行。CI 还会严格校验内置技能，并在隔离环境中安装并验证 wheel。
 
 ## 路线图
 
-- **v0.1.0（本版本）：** CLI 基础功能（`doctor`、`skills list`、
+- **v0.1.1（本版本）：** CLI 基础功能（`doctor`、`skills list`、
   `skills validate`）、3 个高质量 Skill、基础测试。
 - **v0.2.0：** Skill Test Lab——格式校验、自动化测试、质量评分和诊断报告。
 - **v0.3.0：** 社区建设——开放 Issue 和 PR、贡献指南、社区提交的 Skill、
