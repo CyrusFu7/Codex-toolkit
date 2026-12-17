@@ -6,17 +6,28 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install CLI (test deps)
-        run: pip install -e packages/cli[dev]
+        run: python -m pip install -e 'packages/cli[dev]'
       - name: Run pytest
         run: python -m pytest packages/cli/tests -q
       - name: Validate skills
-        run: ctk skills validate --skills-dir skills
+        run: ctk skills validate --skills-dir skills --strict
+      - name: Check the installed wheel outside the repository
+        run: |
+          python -m pip install "pip>=22.3"
+          python scripts/smoke_wheel.py
