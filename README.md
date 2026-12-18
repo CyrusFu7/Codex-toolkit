@@ -80,6 +80,7 @@ scope limits. See [docs/getting-started.md](docs/getting-started.md).
 ```bash
 python -m pip install -e 'packages/cli[dev]'
 python -m pytest packages/cli/tests -q
+ctk skills validate --skills-dir skills --strict
 ```
 
 Run these commands from the repository root. CI also validates the bundled

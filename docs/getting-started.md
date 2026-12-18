@@ -13,11 +13,12 @@ cd codex-toolkit
 ## 2. Install the CLI
 
 ```bash
-pip install -e packages/cli
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e 'packages/cli[dev]'
 ```
 
-This installs the `ctk` command using only the Python standard library —
-no extra dependencies.
+This Bash example installs `ctk`, PyYAML and pytest for development.
 
 ## 3. Check your environment
 
@@ -25,10 +26,9 @@ no extra dependencies.
 ctk doctor
 ```
 
-You will see one line per check (`PASS` / `FAIL`) plus a summary, for
-example `5/6 checks passed`. Fix the `FAIL` lines: install the missing
-tool, or set the missing environment variable. Note that `ctk` only
-reports whether `OPENAI_API_KEY` is set — it never prints the key.
+Review `PASS`, `INFO`, `WARNING` and `ERROR` separately. Only `ERROR`
+fails doctor. The CLI checks login via `codex login status`. It reports
+only whether `OPENAI_API_KEY` is set.
 
 ## 4. List and validate the Skills
 
@@ -43,21 +43,18 @@ frontmatter block (`name`, `description`) and a workflow section.
 
 ## 5. Use a Skill with Codex
 
-Point Codex at a skill directory, for example:
+In a Codex session at the repository root, try this prompt on a
+local change you are allowed to share.
 
-```bash
-codex --skills skills/code-review
-```
-
-Then ask Codex to review a change. The skill tells it how to work:
-read the diff first, verify before claiming a bug, and report findings
-with file and line references.
+> Read skills/code-review/SKILL.md and follow its workflow to review
+> my unstaged diff. Report findings with file and line references.
+> Do not edit files.
 
 ## 6. Run the tests
 
 ```bash
-cd packages/cli
-python -m pytest -q
+python -m pytest packages/cli/tests -q
+ctk skills validate --skills-dir skills --strict
 ```
 
 All tests should pass. If one fails, please open an issue with the
