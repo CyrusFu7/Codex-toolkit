@@ -59,3 +59,12 @@ ctk skills validate --skills-dir skills --strict
 
 All tests should pass. If one fails, please open an issue with the
 failing output.
+
+## 7. Machine-readable summaries on the development branch
+
+Use `ctk doctor --json` or `ctk skills validate --strict --json`.
+Each prints one JSON object with `schema_version` (1), `command`,
+`exit_code`, `items` and a `summary` or directory `error`.
+The exit status matches text mode. Invalid arguments still use argparse
+and exit 2. Skill names are visible. For detailed diagnostics rerun in
+text mode locally and review any paths or file excerpts before sharing.
