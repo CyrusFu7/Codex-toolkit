@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.0
+
+- Request JSON summaries from `doctor`, `skills validate` and `lab check` with
+  `--json`. Schema version 1 includes the exit code. Reports omit raw YAML,
+  private paths and command output. Skill names remain visible.
+- Run `ctk lab check --root .` to catch missing or orphaned cases, invalid
+  skills, malformed headings, unfinished fences and empty sections.
+  This offline preview does not run prompts or evaluate responses.
+- Move YAML header delimiters to column one. Indented separators within
+  multiline values are preserved. UTF-8 BOMs and CRLF are accepted.
+  Invalid calendar dates fail the affected skill without stopping the batch.
+- Install the CLI wheel and use the matching repository source archive for
+  skills and cases. CI tests the wheel in isolation.
+
 ## v0.1.1
 
 - `ctk skills list` now accepts `--skills-dir`. Listing and validation skip

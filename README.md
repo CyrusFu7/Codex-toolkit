@@ -10,16 +10,15 @@ every time.
 
 > 🇨🇳 中文版：[README.zh-CN.md](README.zh-CN.md)
 
-## What is in v0.1.1
+## What is in v0.2.0
 
 | Part | What it does |
 | --- | --- |
 | **Toolkit CLI (`ctk`)** | `ctk doctor` checks your environment (Python, Git, Codex CLI and login status); `ctk skills list` / `ctk skills validate` manage Skills. |
 | **Toolkit Skills** | Three reusable Codex Skills: `code-review`, `bug-investigator`, `test-generator`. |
-| **Skill Test Lab (lite)** | One test case per skill in `skill-tests/cases/`, plus a real validation report in `skill-tests/reports/`. |
+| **Skill Test Lab (offline preview)** | Check the three skills against their matching case files and required sections. |
 
-Phases 2–4 from the roadmap (full Skill Test Lab, community, ecosystem)
-are **not** in this release yet. See [Roadmap](#roadmap).
+The preview checks file structure. It does not run prompts or score responses.
 
 ## Quickstart
 
@@ -32,10 +31,18 @@ python -m pip install -e packages/cli
 ctk --version
 ctk skills list --skills-dir skills
 ctk skills validate --skills-dir skills --strict
+ctk lab check --root .
 ```
 
 These Bash commands require Python 3.9+ and Git. Installation pulls in PyYAML.
 If you install the release wheel, download the matching source archive for the skills.
+
+## Upgrading from v0.1.1
+
+Start both YAML frontmatter delimiters at column one. Indented `---` lines
+inside multiline descriptions remain part of the text. Invalid dates fail
+the affected skill while validation continues. Run the lab from the project
+root or pass the repository directory with `--root`.
 
 ## Upgrading from v0.1.0
 
@@ -81,6 +88,7 @@ scope limits. See [docs/getting-started.md](docs/getting-started.md).
 python -m pip install -e 'packages/cli[dev]'
 python -m pytest packages/cli/tests -q
 ctk skills validate --skills-dir skills --strict
+ctk lab check --root .
 ```
 
 Run these commands from the repository root. CI also validates the bundled
@@ -96,10 +104,7 @@ Use `ctk doctor --json`, `ctk skills validate --strict --json` or
 
 ## Roadmap
 
-- **v0.1.1 (this release):** CLI basics (`doctor`, `skills list`,
-  `skills validate`), 3 high-quality Skills, basic tests.
-- **v0.2.0:** Skill Test Lab — format checks, automated test runs,
-  quality scores and diagnostic reports.
+- **v0.2.0 (this release)** adds JSON reports and offline case checks. Reviewing answer quality remains a manual step.
 - **v0.3.0:** Community — open Issues and PRs, contribution guide,
   community-submitted Skills, GitHub Releases.
 - **v0.4.0:** Ecosystem — more languages, optional MCP integration,
