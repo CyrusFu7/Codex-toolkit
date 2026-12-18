@@ -13,7 +13,7 @@ import argparse
 import os
 import sys
 
-from . import __version__, doctor, skills
+from . import __version__, doctor, reports, skills
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"ctk {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("doctor", help="Check your Codex dev environment")
+    doctor_p = sub.add_parser("doctor", help="Check your Codex dev environment")
 
     skills_p = sub.add_parser("skills", help="Manage Codex Skills")
     skills_sub = skills_p.add_subparsers(dest="skills_command", required=True)
@@ -34,6 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
                             help="Path to the skills/ directory")
     validate_p.add_argument("--strict", action="store_true",
                             help="Fail when the skills directory is empty")
+    for command in (doctor_p, validate_p):
+        command.add_argument("--json", action="store_true", help="Print JSON summary")
     return parser
 
 
@@ -42,18 +44,26 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         checks = doctor.run_all_checks()
+        code = int(any(c.level == doctor.CheckLevel.ERROR for c in checks))
+        if args.json:
+            return reports.environment(checks, code)
         print(doctor.format_report(checks))
-        # 有任何一项 FAIL 就返回非零退出码，方便 CI 判断。
-        return 0 if all(c.ok for c in checks) else 1
+        return code
 
     if args.command == "skills":
         try:
             return run_skills(args)
         except OSError as exc:
-            print(f"Cannot access skills: {type(exc).__name__}", file=sys.stderr)
-            return 1
+            return skills_error(args, "io_error", f"Cannot access skills: {type(exc).__name__}")
 
     return 0
+
+
+def skills_error(args: argparse.Namespace, error: str, message: str) -> int:
+    if getattr(args, "json", False):
+        return reports.emit("skills validate", 1, [], error=error)
+    print(message, file=sys.stderr)
+    return 1
 
 
 def run_skills(args: argparse.Namespace) -> int:
@@ -61,12 +71,10 @@ def run_skills(args: argparse.Namespace) -> int:
     if skills_dir is None:
         skills_dir = skills.find_skills_dir()
     if skills_dir is None:
-        print("No skills/ directory found (searched upward from current dir).")
-        return 1
+        return skills_error(args, "not_found", "No skills/ directory found.")
 
     if not os.path.isdir(skills_dir):
-        print(f"Not a directory: {skills_dir}", file=sys.stderr)
-        return 1
+        return skills_error(args, "invalid_dir", f"Not a directory: {skills_dir}")
 
     if args.skills_command == "list":
         names = skills.list_skills(skills_dir)
@@ -79,9 +87,11 @@ def run_skills(args: argparse.Namespace) -> int:
         return 0
 
     results = skills.validate_all(skills_dir)
+    code = skills.get_validation_exit_code(results, strict=args.strict)
+    if args.json:
+        return reports.validation(results, code)
     print(skills.format_validation(results))
-    return skills.get_validation_exit_code(
-        results, strict=getattr(args, "strict", False))
+    return code
 
 
 if __name__ == "__main__":
