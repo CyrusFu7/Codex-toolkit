@@ -13,7 +13,7 @@ import argparse
 import os
 import sys
 
-from . import __version__, doctor, reports, skills
+from . import __version__, doctor, lab, reports, skills
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,13 +34,20 @@ def build_parser() -> argparse.ArgumentParser:
                             help="Path to the skills/ directory")
     validate_p.add_argument("--strict", action="store_true",
                             help="Fail when the skills directory is empty")
-    for command in (doctor_p, validate_p):
+    lab_p = sub.add_parser("lab", help="Check skill and case pairs offline")
+    lab_sub = lab_p.add_subparsers(dest="lab_command", required=True)
+    check_p = lab_sub.add_parser("check", help="Check case coverage and headings")
+    check_p.add_argument("--root", default=".", help="Repository root")
+    for command in (doctor_p, validate_p, check_p):
         command.add_argument("--json", action="store_true", help="Print JSON summary")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.command == "lab":
+        return lab.check(args.root, args.json)
 
     if args.command == "doctor":
         checks = doctor.run_all_checks()
