@@ -75,6 +75,7 @@ Codex Toolkit — skill validation report
 ```bash
 python -m pip install -e 'packages/cli[dev]'
 python -m pytest packages/cli/tests -q
+ctk skills validate --skills-dir skills --strict
 ```
 
 在仓库根目录执行。CI 还会严格校验内置技能，并在隔离环境中安装并验证 wheel。

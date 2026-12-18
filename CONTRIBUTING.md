@@ -11,8 +11,10 @@ AI, so keep it welcoming and simple.
 3. Run the checks before opening a PR:
 
    ```bash
-   cd packages/cli && python -m pytest -q
-   ctk skills validate --skills-dir skills
+   # From the repository root in an activated virtual environment
+   python -m pip install -e 'packages/cli[dev]'
+   python -m pytest packages/cli/tests -q
+   ctk skills validate --skills-dir skills --strict
    ```
 
    Both must pass.
@@ -31,7 +33,7 @@ AI, so keep it welcoming and simple.
 
 ## Code style
 
-- Python 3.9+, standard library only for the CLI (keep installs simple).
+- Python 3.9+, standard library plus PyYAML for the CLI.
 - Write clear names and short comments in English; add a brief Chinese
   comment where a step is non-obvious.
 - Never commit secrets, API keys, or tokens. `ctk doctor` only reports
