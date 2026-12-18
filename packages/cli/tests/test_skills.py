@@ -218,3 +218,30 @@ def test_get_validation_exit_code():
     assert skills.get_validation_exit_code([ok]) == 0
     assert skills.get_validation_exit_code([ok, bad]) == 1
     assert skills.get_validation_exit_code([ok, bad], strict=True) == 1
+
+
+def test_indented_delimiter_is_yaml_content():
+    text = "---\nname: demo\ndescription: |\n  hello\n  ---\n  world\n---\n## Workflow"
+    meta, body = skills.parse_frontmatter(text)
+    assert meta["description"].splitlines() == ["hello", "---", "world"]
+    assert body == "## Workflow"
+
+
+def test_indent_cannot_close_header():
+    with pytest.raises(skills.SkillValidationError, match="closing delimiter"):
+        skills.parse_frontmatter("---\nname: demo\ndescription: x\n  ---\n## Workflow")
+
+
+def test_invalid_date_does_not_stop_batch(tmp_path):
+    _write_skill(tmp_path, "bad", "---\nname: bad\ndescription: 2026-02-31\n---\n# X")
+    _write_skill(tmp_path, "code-review", GOOD_SKILL)
+    bad, good = skills.validate_all(str(tmp_path))
+    assert not bad.ok and "YAML" in bad.issues[0].message
+    assert good.ok
+
+
+def test_bom_crlf_and_trailing_spaces():
+    text = "\ufeff---  \r\nname: demo\r\ndescription: sample\r\n---  \r\n# Body"
+    meta, body = skills.parse_frontmatter(text)
+    assert meta["name"] == "demo"
+    assert body == "# Body"
