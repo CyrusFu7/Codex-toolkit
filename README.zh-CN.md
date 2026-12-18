@@ -7,16 +7,15 @@
 
 > 🇬🇧 English version: [README.md](README.md)
 
-## v0.1.1 包含什么
+## v0.2.0 包含什么
 
 | 部分 | 作用 |
 | --- | --- |
 | **Toolkit CLI（`ctk`）** | `ctk doctor` 检查开发环境（Python、Git、Codex 登录状态等）；`ctk skills list` / `ctk skills validate` 管理 Skills。 |
 | **Toolkit Skills** | 三个可复用的 Codex Skill：`code-review`（代码审查）、`bug-investigator`（Bug 排查）、`test-generator`（测试生成）。 |
-| **Skill Test Lab（轻量版）** | 每个 Skill 一个测试用例（`skill-tests/cases/`），以及一份真实跑出来的校验报告（`skill-tests/reports/`）。 |
+| **Skill Test Lab（离线预览）** | 校验三个技能与同名案例的配对、标题和内容。 |
 
-路线图里的第 2–4 阶段（完整 Skill Test Lab、社区建设、生态扩展）**还不
-在这个版本里**，见下方[路线图](#路线图)。
+本版只检查文件结构，不执行提示词或对模型回答打分。
 
 ## 快速上手
 
@@ -29,10 +28,17 @@ python -m pip install -e packages/cli
 ctk --version
 ctk skills list --skills-dir skills
 ctk skills validate --skills-dir skills --strict
+ctk lab check --root .
 ```
 
 以上 Bash 命令需要 Python 3.9+ 和 Git。安装时会自动安装 PyYAML。
 使用发行版里的 wheel 时，请另外下载同一版本的源码以获取技能文件。
+
+## 从 v0.1.1 升级
+
+YAML 文件头的两条 `---` 分隔线必须从行首开始。多行描述中缩进的 `---`
+会保留为正文。无效日期会导致该技能校验失败，其他技能将继续校验。
+请在仓库根目录运行案例检查，或通过 `--root` 指定仓库目录。
 
 ## 从 v0.1.0 升级
 
@@ -76,6 +82,7 @@ Codex Toolkit — skill validation report
 python -m pip install -e 'packages/cli[dev]'
 python -m pytest packages/cli/tests -q
 ctk skills validate --skills-dir skills --strict
+ctk lab check --root .
 ```
 
 在仓库根目录执行。CI 还会严格校验内置技能，并在隔离环境中安装并验证 wheel。
@@ -89,9 +96,7 @@ ctk skills validate --skills-dir skills --strict
 
 ## 路线图
 
-- **v0.1.1（本版本）：** CLI 基础功能（`doctor`、`skills list`、
-  `skills validate`）、3 个高质量 Skill、基础测试。
-- **v0.2.0：** Skill Test Lab——格式校验、自动化测试、质量评分和诊断报告。
+- **v0.2.0（本版本）** 提供 JSON 摘要和离线案例结构校验。回答质量评审仍需人工完成。
 - **v0.3.0：** 社区建设——开放 Issue 和 PR、贡献指南、社区提交的 Skill、
   GitHub Releases。
 - **v0.4.0：** 生态扩展——支持更多语言、可选 MCP 集成、插件化分发、

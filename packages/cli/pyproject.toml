@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "codex-toolkit-cli"
 dynamic = ["version"]
+readme = "README.md"
 description = "Doctor CLI for the Codex Toolkit: check your dev environment and validate Codex Skills."
 license = "MIT"
 license-files = ["LICENSE"]
