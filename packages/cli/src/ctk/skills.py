@@ -71,13 +71,13 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
     字段不是非空字符串，都会报错。
     只用 yaml.safe_load，绝不用 yaml.load。
     """
-    lines = text.splitlines()
-    if not lines or lines[0].strip() != "---":
+    lines = text.removeprefix("\ufeff").splitlines()
+    if not lines or lines[0].rstrip() != "---":
         raise SkillValidationError("Missing YAML frontmatter (--- block)")
 
     end = None
     for i in range(1, len(lines)):
-        if lines[i].strip() == "---":
+        if lines[i].rstrip() == "---":
             end = i
             break
     if end is None:
@@ -88,6 +88,9 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
         metadata = yaml.safe_load(raw_yaml)
     except yaml.YAMLError as exc:
         raise SkillValidationError(f"Invalid YAML: {exc}") from exc
+    except (ValueError, OverflowError, RecursionError) as exc:
+        # PyYAML can raise ValueError for an invalid calendar date.
+        raise SkillValidationError("Invalid YAML value or nesting") from exc
 
     if not isinstance(metadata, dict):
         raise SkillValidationError("Frontmatter must be a YAML mapping")
