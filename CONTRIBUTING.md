@@ -15,9 +15,10 @@ AI, so keep it welcoming and simple.
    python -m pip install -e 'packages/cli[dev]'
    python -m pytest packages/cli/tests -q
    ctk skills validate --skills-dir skills --strict
+   ctk lab check --root .
    ```
 
-   Both must pass.
+   All checks must pass.
 4. Open a pull request and describe what changed and why.
 
 ## Adding a Skill
@@ -28,7 +29,7 @@ AI, so keep it welcoming and simple.
 - Include a `Workflow` section with concrete steps, and a `Scope limits`
   section saying what the skill does **not** do.
 - Add a test case in `skill-tests/cases/<your-skill-name>.md`: one sample
-  input and what a good output looks like.
+  input under `## Input` and the rubric under `## Expected behavior`.
 - Run `ctk skills validate` — your skill must pass.
 
 ## Code style

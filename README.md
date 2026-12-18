@@ -86,6 +86,14 @@ ctk skills validate --skills-dir skills --strict
 Run these commands from the repository root. CI also validates the bundled
 skills in strict mode and tests the wheel in an isolated environment.
 
+## Offline skill and case checks
+
+Run `ctk lab check --root .` from the repository root. Each visible skill
+needs a matching Markdown case with nonempty Input and Expected behavior
+sections. The checker runs locally and does not score responses.
+Use `ctk doctor --json`, `ctk skills validate --strict --json` or
+`ctk lab check --root . --json` for machine-readable results.
+
 ## Roadmap
 
 - **v0.1.1 (this release):** CLI basics (`doctor`, `skills list`,

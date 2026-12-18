@@ -68,3 +68,12 @@ Each prints one JSON object with `schema_version` (1), `command`,
 The exit status matches text mode. Invalid arguments still use argparse
 and exit 2. Skill names are visible. For detailed diagnostics rerun in
 text mode locally and review any paths or file excerpts before sharing.
+
+## 8. Offline Skill Test Lab on the development branch
+
+Run `ctk lab check --root .` or add `--json`. Every visible skill
+directory must validate and have one matching `skill-tests/cases/<name>.md`.
+Use exactly two H2 headings, `## Input` followed by `## Expected behavior`,
+with nonblank content under each. Use H3 for subsections. Hidden entries
+are skipped. Empty sets, missing pairs and unreadable cases fail the run.
+The check does not run prompts or evaluate model output.

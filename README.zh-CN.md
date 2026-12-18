@@ -80,6 +80,13 @@ ctk skills validate --skills-dir skills --strict
 
 在仓库根目录执行。CI 还会严格校验内置技能，并在隔离环境中安装并验证 wheel。
 
+## 离线检查技能和案例
+
+在仓库根目录运行 `ctk lab check --root .`。每个可见技能都需要同名的 Markdown
+案例，且 Input 和 Expected behavior 两节都要有内容。检查在本地完成，不会给回答打分。
+运行 `ctk doctor --json`、`ctk skills validate --strict --json` 或
+`ctk lab check --root . --json` 可获取机器可读的结果。
+
 ## 路线图
 
 - **v0.1.1（本版本）：** CLI 基础功能（`doctor`、`skills list`、
