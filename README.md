@@ -1,6 +1,7 @@
 # Codex Toolkit
 
 [![CI](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml)
+[![Free skill pack on Agensi](https://img.shields.io/badge/Agensi-Free%20skill%20pack-2563eb)](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests)
 
 An open-source efficiency toolkit for [Codex](https://developers.openai.com/codex/) developers.
 
@@ -15,7 +16,7 @@ every time.
 | Part | What it does |
 | --- | --- |
 | **Toolkit CLI (`ctk`)** | `ctk doctor` checks your environment (Python, Git, Codex CLI and login status); `ctk skills list` / `ctk skills validate` manage Skills. |
-| **Toolkit Skills** | Three reusable Codex Skills: `code-review`, `bug-investigator`, `test-generator`. |
+| **Toolkit Skills** | Three reusable Codex Skills: `code-review`, `bug-investigator`, `test-generator`. [Get the free skill pack on Agensi](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests) |
 | **Skill Test Lab (offline preview)** | Check the three skills against their matching case files and required sections. |
 
 The preview checks file structure. It does not run prompts or score responses.
