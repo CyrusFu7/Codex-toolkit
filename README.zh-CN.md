@@ -1,5 +1,7 @@
 # Codex Toolkit
 
+[![Agensi 免费技能包](https://img.shields.io/badge/Agensi-Free%20skill%20pack-2563eb)](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests)
+
 一个为 [Codex](https://developers.openai.com/codex/) 开发者打造的开源效率工具箱。
 
 **核心理念：** 让 Codex 更可靠、更高效、更容易使用，让开发者不必每次都
@@ -12,7 +14,7 @@
 | 部分 | 作用 |
 | --- | --- |
 | **Toolkit CLI（`ctk`）** | `ctk doctor` 检查开发环境（Python、Git、Codex 登录状态等）；`ctk skills list` / `ctk skills validate` 管理 Skills。 |
-| **Toolkit Skills** | 三个可复用的 Codex Skill：`code-review`（代码审查）、`bug-investigator`（Bug 排查）、`test-generator`（测试生成）。 |
+| **Toolkit Skills** | 三个可复用的 Codex Skill：`code-review`（代码审查）、`bug-investigator`（Bug 排查）、`test-generator`（测试生成）。 [在 Agensi 免费使用这三个技能](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests) |
 | **Skill Test Lab（离线预览）** | 校验三个技能与同名案例的配对、标题和内容。 |
 
 本版只检查文件结构，不执行提示词或对模型回答打分。
