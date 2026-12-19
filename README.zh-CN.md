@@ -2,10 +2,9 @@
 
 [![Agensi 免费技能包](https://img.shields.io/badge/Agensi-Free%20skill%20pack-2563eb)](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests)
 
-一个为 [Codex](https://developers.openai.com/codex/) 开发者打造的开源效率工具箱。
+用 [Codex](https://developers.openai.com/codex/) 审查代码并标出文件和行号、复现 Bug，或为边界情况编写测试。项目采用 MIT 许可证，包含三个技能和一个可选的 Python 命令行工具，用于检查开发环境和技能文件。
 
-**核心理念：** 让 Codex 更可靠、更高效、更容易使用，让开发者不必每次都
-从零开始配置自己的 AI 开发环境。
+**试试找出这一行里的 Bug。** 把 `a / b` 改成 `a // b`，用 `6 / 3` 测试依然会通过。哪个用例能发现问题？[运行四个测试](docs/division-example.md) 或 [在 Agensi 免费试用技能包](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests)。
 
 > 🇬🇧 English version: [README.md](README.md)
 

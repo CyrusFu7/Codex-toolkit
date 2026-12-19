@@ -3,11 +3,9 @@
 [![CI](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/CyrusFu7/Codex-toolkit/actions/workflows/ci.yml)
 [![Free skill pack on Agensi](https://img.shields.io/badge/Agensi-Free%20skill%20pack-2563eb)](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests)
 
-An open-source efficiency toolkit for [Codex](https://developers.openai.com/codex/) developers.
+Use [Codex](https://developers.openai.com/codex/) to review a diff with file and line references, reproduce a bug, or write tests for edge cases. This MIT-licensed toolkit includes three skills and an optional Python CLI for checking your setup and skill files.
 
-**Core idea:** make Codex more reliable, more efficient, and easier to use —
-so developers don't have to configure their AI dev environment from scratch
-every time.
+**Try it on a one-line bug.** Changing `a / b` to `a // b` still passes a test for `6 / 3`. Which test catches the regression? [Run the four-test example](docs/division-example.md) or [try the free skills on Agensi](https://www.agensi.io/skills/codex-toolkit-for-code-review-debugging-and-tests).
 
 > 🇨🇳 中文版：[README.zh-CN.md](README.zh-CN.md)
 
